@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Census Review — Small Group Quoting Tool</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Backgrounds */
+      --bg-white: #FFFFFF;
+      --bg-light: #F9F9F9;
+      --bg-task: #F2F8FF;
+      --bg-panel: #EDF5FF;
+      --bg-completed: #EFFFF4;
+      --bg-error-light: #FFF1F0;
+
+      /* Text */
+      --text-primary: #2A3233;
+      --text-secondary: #4E4E4E;
+      --text-muted: #8D8D8D;
+      --text-disabled: #A8A8A8;
+      --text-dark: #262626;
+      --text-section: #A5B6C8;
+      --text-white: #FFFFFF;
+
+      /* Brand */
+      --color-primary: #317AD0;
+      --color-success: #28B667;
+      --color-error: #E1464E;
+      --color-navy: #2C2F45;
+
+      /* Borders */
+      --border-light: #D6D8D9;
+      --border-subtle: #EBEBEB;
+      --border-faint: #F2F2F2;
+      --border-error: #FFA39E;
+      --border-row: #E9E9E9;
+
+      /* Misc */
+      --btn-disabled: #D3D3D3;
+      --progress-track: #D9D9D9;
+      --field-disabled: #EFEFEF;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Chivo', sans-serif;
+      background: var(--bg-white);
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 20px;
+    }
+
+    /* ── Progress Stepper ── */
+    .stepper-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 20px 40px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-disabled);
+      font-weight: 400;
+    }
+
+    .step.active {
+      color: var(--color-primary);
+      font-weight: 700;
+    }
+
+    .step.completed {
+      color: var(--color-success);
+    }
+
+    .step-number {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      border: 2px solid var(--text-disabled);
+      color: var(--text-disabled);
+    }
+
+    .step.active .step-number {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: var(--text-white);
+    }
+
+    .step.completed .step-number {
+      background: var(--color-success);
+      border-color: var(--color-success);
+      color: var(--text-white);
+    }
+
+    .step-connector {
+      width: 60px;
+      height: 2px;
+      background: var(--border-subtle);
+      margin: 0 12px;
+    }
+
+    .step.completed + .step-connector,
+    .step-connector.done {
+      background: var(--color-success);
+    }
+
+    /* ── Page Header ── */
+    .page-header {
+      padding: 24px 40px 0;
+    }
+
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 30px;
+      color: var(--text-primary);
+    }
+
+    .page-header .subtitle {
+      font-size: 13px;
+      color: var(--text-disabled);
+      margin-top: 2px;
+    }
+
+    /* ── Error Fix Progress Card ── */
+    .error-fix-card {
+      margin: 20px 40px 16px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      box-shadow: 0px 0px 10px rgba(185, 195, 210, 0.15);
+      overflow: hidden;
+    }
+
+    .error-fix-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      cursor: pointer;
+    }
+
+    .error-fix-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .error-fix-stats {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .error-fix-count {
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .error-fix-count strong {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    .error-fix-pct {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    .progress-bar-track {
+      height: 6px;
+      background: var(--progress-track);
+      border-radius: 3px;
+      margin: 0 20px 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--color-primary);
+      border-radius: 3px;
+      width: 10%;
+      transition: width 0.4s ease;
+    }
+
+    .error-fix-subtitle {
+      font-size: 12px;
+      color: var(--text-disabled);
+      padding: 0 20px 14px;
+    }
+
+    .error-fix-body {
+      padding: 0 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .error-fix-body .error-label {
+      color: var(--color-error);
+      font-weight: 700;
+    }
+
+    /* ── Error Banner ── */
+    .error-banner {
+      margin: 0 40px 16px;
+      background: var(--bg-error-light);
+      border: 1px solid var(--border-error);
+      border-radius: 3px;
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--color-error);
+    }
+
+    .error-banner svg {
+      flex-shrink: 0;
+    }
+
+    /* ── Tip Bar ── */
+    .tip-bar {
+      margin: 0 40px 12px;
+      font-size: 12px;
+      color: var(--text-disabled);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Filter Pills ── */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 40px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      padding: 0 12px;
+      border-radius: 33px;
+      font-family: 'Chivo', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-disabled);
+      background: var(--bg-white);
+      cursor: pointer;
+      transition: 0.15s;
+      gap: 6px;
+    }
+
+    .filter-pill.active {
+      background: var(--color-error);
+      border-color: var(--color-error);
+      color: var(--text-white);
+    }
+
+    .filter-pill .count {
+      font-size: 11px;
+    }
+
+    /* ── Action Bar ── */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 40px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      background: var(--bg-white);
+      font-family: 'Chivo', sans-serif;
+      font-size: 12px;
+      color: var(--text-disabled);
+      width: 180px;
+    }
+
+    .search-input input {
+      border: none;
+      outline: none;
+      font-family: 'Chivo', sans-serif;
+      font-size: 12px;
+      color: var(--text-primary);
+      width: 100%;
+      background: transparent;
+    }
+
+    .btn-sm {
+      height: 25px;
+      padding: 0 12px;
+      border-radius: 4px;
+      font-family: 'Chivo', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--text-primary);
+      background: var(--bg-white);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: 0.15s;
+    }
+
+    .btn-sm.disabled {
+      background: var(--btn-disabled);
+      color: var(--text-white);
+      border-color: var(--btn-disabled);
+      cursor: not-allowed;
+    }
+
+    .action-bar .spacer {
+      flex: 1;
+    }
+
+    .link-action {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-primary);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .link-action:hover {
+      text-decoration: underline;
+    }
+
+    /* ── Data Table ── */
+    .table-wrapper {
+      overflow-x: auto;
+      margin: 0 40px;
+      border: 1px solid var(--border-row);
+      border-radius: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1400px;
+    }
+
+    thead th {
+      font-family: 'Chivo', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-disabled);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: left;
+      padding: 0 12px;
+      height: 42px;
+      border-bottom: 1px solid var(--border-row);
+      background: var(--bg-light);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+    }
+
+    thead th .sort-icon {
+      display: inline-block;
+      margin-left: 4px;
+      opacity: 0.4;
+    }
+
+    tbody td {
+      font-family: 'Chivo', sans-serif;
+      font-size: 13px;
+      color: var(--text-primary);
+      padding: 0 12px;
+      height: 48px;
+      border-bottom: 1px solid var(--border-row);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-light);
+    }
+
+    td.ref {
+      font-weight: 700;
+    }
+
+    td .remove-btn {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: 0.15s;
+    }
+
+    td .remove-btn:hover {
+      opacity: 1;
+    }
+
+    /* Error cell badge */
+    .click-to-add {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border: 1px solid var(--color-error);
+      border-radius: 3px;
+      background: var(--bg-white);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--color-error);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .click-to-add:hover {
+      background: var(--bg-error-light);
+    }
+
+    .click-to-add svg {
+      flex-shrink: 0;
+    }
+
+    /* Error highlight row */
+    tr.has-error td.error-cell {
+      background: var(--bg-error-light);
+    }
+
+    /* ── Footer Buttons ── */
+    .page-footer {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 24px 40px 20px;
+    }
+
+    .btn-back {
+      width: 298px;
+      height: 48px;
+      border: 1px solid var(--text-primary);
+      border-radius: 4px;
+      background: var(--bg-white);
+      font-family: 'Chivo', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-back:hover {
+      background: var(--bg-light);
+    }
+
+    .btn-generate {
+      width: 299px;
+      height: 48px;
+      border: none;
+      border-radius: 4px;
+      background: var(--btn-disabled);
+      font-family: 'Chivo', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-white);
+      cursor: not-allowed;
+    }
+
+    .footer-links {
+      margin-left: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .footer-links .save-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-primary);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .footer-links .help-text {
+      font-size: 12px;
+      color: var(--text-disabled);
+    }
+
+    .footer-links .help-text a {
+      color: var(--color-primary);
+      text-decoration: none;
+    }
+
+    .auto-saved {
+      font-size: 11px;
+      color: var(--text-disabled);
+      padding: 0 40px 24px;
+    }
+
+    /* ── Toast Notification ── */
+    .toast {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      width: 464px;
+      background: var(--bg-white);
+      border-radius: 8px;
+      box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      padding: 28px 22px;
+      gap: 18px;
+      z-index: 1000;
+      transform: translateX(calc(100% + 40px));
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+
+    .toast.visible {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    .toast-icon {
+      flex-shrink: 0;
+      width: 45px;
+      height: 45px;
+    }
+
+    .toast-content h3 {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 30px;
+      color: var(--text-primary);
+    }
+
+    .toast-content p {
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 20px;
+      color: var(--text-primary);
+      max-width: 320px;
+    }
+
+    /* ── Utility ── */
+    .chevron {
+      transition: transform 0.2s;
+    }
+
+    .action-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Progress Stepper -->
+  <div class="stepper-bar">
+    <div class="step completed">
+      <span class="step-number">
+        <svg width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4L4.5 7.5L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span>Basic Info</span>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step completed">
+      <span class="step-number">
+        <svg width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4L4.5 7.5L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span>Upload Census</span>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step active">
+      <span class="step-number">3</span>
+      <span>Census Review</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step">
+      <span class="step-number">4</span>
+      <span>View Quotes</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step">
+      <span class="step-number">5</span>
+      <span>Export</span>
+    </div>
+  </div>
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <h1>Small Group Quoting Tool</h1>
+    <p class="subtitle">Effective Date Jan 1, 2026</p>
+  </div>
+
+  <!-- Error Fix Progress Card -->
+  <div class="error-fix-card">
+    <div class="error-fix-header" onclick="this.parentElement.classList.toggle('collapsed')">
+      <span class="error-fix-title">Error Fix Progress</span>
+      <div class="error-fix-stats">
+        <span class="error-fix-count"><strong>2</strong> /25</span>
+        <span class="error-fix-pct">10%</span>
+      </div>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill"></div>
+    </div>
+    <p class="error-fix-subtitle">out of 140 records</p>
+    <div class="error-fix-body">
+      <span>Fields with errors are highlighted in red. Fill in the missing values to resolve errors.</span>
+    </div>
+    <div class="error-fix-body">
+      <span class="error-label">All Errors</span>
+      <span>&mdash; 25 records need attention</span>
+    </div>
+  </div>
+
+  <!-- Error Banner -->
+  <div class="error-banner">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="7" stroke="#E1464E" stroke-width="1.5"/>
+      <line x1="8" y1="4.5" x2="8" y2="9" stroke="#E1464E" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="8" cy="11.5" r="0.75" fill="#E1464E"/>
+    </svg>
+    Please review the highlighted data fields below and fill in any missing information to continue.
+  </div>
+
+  <!-- Tip Bar -->
+  <div class="tip-bar">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <circle cx="7" cy="7" r="6" stroke="#A8A8A8" stroke-width="1.2"/>
+      <path d="M7 6V10" stroke="#A8A8A8" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="7" cy="4.25" r="0.6" fill="#A8A8A8"/>
+    </svg>
+    Click on any cell to edit. Your changes are saved automatically.
+  </div>
+
+  <!-- Filter Pills -->
+  <div class="filter-row">
+    <span class="filter-pill active">All <span class="count">25</span></span>
+    <span class="filter-pill">Last Name <span class="count">5</span></span>
+    <span class="filter-pill">Date of Birth <span class="count">5</span></span>
+    <span class="filter-pill">Gender <span class="count">5</span></span>
+    <span class="filter-pill">Zip <span class="count">5</span></span>
+    <span class="filter-pill">Relationship <span class="count">5</span></span>
+    <span class="filter-pill">Employee Status <span class="count">5</span></span>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <div class="search-input">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <circle cx="6" cy="6" r="4.5" stroke="#A8A8A8" stroke-width="1.2"/>
+        <line x1="9.5" y1="9.5" x2="12.5" y2="12.5" stroke="#A8A8A8" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      <input type="text" placeholder="Search">
+    </div>
+    <button class="btn-sm disabled">Apply Fix to Selected</button>
+    <button class="btn-sm">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M8 5.5L5 8.5L2 5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90 5 5)"/></svg>
+      Prev
+    </button>
+    <button class="btn-sm">
+      Next
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 4.5L5 1.5L8 4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90 5 5)"/></svg>
+    </button>
+    <span class="spacer"></span>
+    <div class="action-links">
+      <a class="link-action" href="#">Reset All Changes</a>
+      <a class="link-action" href="#">AI Transformation Report</a>
+      <a class="link-action" href="#">Download</a>
+      <a class="link-action" href="#">+ Add Individual Row</a>
+    </div>
+  </div>
+
+  <!-- Data Table -->
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px"></th>
+          <th>Ref # <span class="sort-icon">&#8597;</span></th>
+          <th>Subscriber Ref # <span class="sort-icon">&#8597;</span></th>
+          <th>Last Name <span class="sort-icon">&#8597;</span></th>
+          <th>First Name <span class="sort-icon">&#8597;</span></th>
+          <th>Relationship <span class="sort-icon">&#8597;</span></th>
+          <th>Gender <span class="sort-icon">&#8597;</span></th>
+          <th>Zip <span class="sort-icon">&#8597;</span></th>
+          <th>Date of Birth <span class="sort-icon">&#8597;</span></th>
+          <th>Employee Zip <span class="sort-icon">&#8597;</span></th>
+          <th>Employee Status <span class="sort-icon">&#8597;</span></th>
+          <th>Benefit Class <span class="sort-icon">&#8597;</span></th>
+          <th>Plan Type <span class="sort-icon">&#8597;</span></th>
+          <th>Current Medical Plan Name <span class="sort-icon">&#8597;</span></th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="page-footer">
+    <button class="btn-back">Back</button>
+    <button class="btn-generate">Generate Quote</button>
+    <div class="footer-links">
+      <a class="save-link" href="#">Save Progress &amp; Close</a>
+      <span class="help-text">Need Help? Contact <a href="mailto:support@planyear.com">support@planyear.com</a></span>
+    </div>
+  </div>
+  <p class="auto-saved">Progress auto-saved</p>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <div class="toast-icon">
+      <svg width="45" height="45" viewBox="0 0 45 45" fill="none">
+        <circle cx="22.5" cy="22.5" r="22.5" fill="#28B667"/>
+        <path d="M13 22.5L20 29.5L33 16.5" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="toast-content">
+      <h3>Row Complete</h3>
+      <p>All required fields in this row have been completed.</p>
+    </div>
+  </div>
+
+  <script>
+    // Sample data for the table
+    const rows = [
+      { ref: 1, subRef: 1, last: 'Trang', first: 'David', rel: 'Employee', gender: 'Male', zip: '90210', dob: '03/15/1990', empZip: '90210', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 2, subRef: 1, last: 'Trang', first: 'James', rel: 'Spouse', gender: 'Female', zip: '90210', dob: null, empZip: '90210', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 3, subRef: 2, last: 'Wick', first: 'John', rel: 'Employee', gender: 'Male', zip: '10001', dob: '06/22/1985', empZip: '10001', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'United Healthcare 1000' },
+      { ref: 4, subRef: 2, last: 'Wick', first: 'Brock', rel: 'Child', gender: 'Male', zip: '10001', dob: null, empZip: '10001', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'United Healthcare 1000' },
+      { ref: 5, subRef: 3, last: 'White', first: 'Jessie', rel: 'Employee', gender: 'Male', zip: '87101', dob: '09/07/1958', empZip: '87101', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 6, subRef: 3, last: 'White', first: 'Walter', rel: null, gender: 'Male', zip: '87101', dob: null, empZip: '87101', status: 'Terminated', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 7, subRef: 4, last: 'Burke', first: 'Ash', rel: 'Employee', gender: 'Male', zip: '30301', dob: '11/30/1975', empZip: '30301', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'United Healthcare 1000' },
+      { ref: 8, subRef: 5, last: 'Luna', first: 'Diego', rel: 'Employee', gender: 'Male', zip: '60601', dob: '02/14/1992', empZip: '60601', status: 'Full-Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 9, subRef: 5, last: 'Luna', first: 'Theo', rel: 'Child', gender: 'Male', zip: '60601', dob: null, empZip: '60601', status: 'Full-Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 10, subRef: 6, last: 'Harris', first: 'Deandre', rel: 'Employee', gender: 'Male', zip: '77001', dob: '07/04/1988', empZip: '77001', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'United Healthcare 1000' },
+      { ref: 11, subRef: 7, last: 'Reed', first: 'Willis', rel: 'Employee', gender: 'Male', zip: '85001', dob: null, empZip: '85001', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+      { ref: 12, subRef: 8, last: 'Chen', first: 'Tom', rel: 'Employee', gender: 'Male', zip: '94102', dob: '12/01/1995', empZip: '94102', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'United Healthcare 1000' },
+      { ref: 13, subRef: 9, last: 'Park', first: 'Mia', rel: 'Employee', gender: 'Female', zip: '98101', dob: '04/18/1991', empZip: '98101', status: 'Full Time', benefit: 'Standard', plan: 'Medical', planName: 'Aetna PPO 500' },
+    ];
+
+    const tbody = document.getElementById('table-body');
+
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      const hasError = !row.dob || !row.rel;
+      if (hasError) tr.classList.add('has-error');
+
+      const clickToAdd = `<span class="click-to-add" onclick="handleCellFix(this, event)"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#E1464E" stroke-width="1.2"/><line x1="6" y1="3.5" x2="6" y2="7" stroke="#E1464E" stroke-width="1.2" stroke-linecap="round"/><circle cx="6" cy="8.5" r="0.5" fill="#E1464E"/></svg> Click to Add</span>`;
+
+      tr.innerHTML = `
+        <td><svg class="remove-btn" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" stroke="#E1464E" stroke-width="1.2"/><line x1="5.5" y1="9" x2="12.5" y2="9" stroke="#E1464E" stroke-width="1.5" stroke-linecap="round"/></svg></td>
+        <td class="ref">${row.ref}</td>
+        <td>${row.subRef}</td>
+        <td>${row.last}</td>
+        <td>${row.first}</td>
+        <td class="${!row.rel ? 'error-cell' : ''}">${row.rel || clickToAdd}</td>
+        <td>${row.gender}</td>
+        <td>${row.zip}</td>
+        <td class="${!row.dob ? 'error-cell' : ''}">${row.dob || clickToAdd}</td>
+        <td>${row.empZip}</td>
+        <td>${row.status}</td>
+        <td>${row.benefit}</td>
+        <td>${row.plan}</td>
+        <td>${row.planName}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Toast logic
+    function showToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.add('visible');
+      setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 3000);
+    }
+
+    // Handle clicking "CLICK TO ADD" badges — simulate fixing an error
+    function handleCellFix(el, event) {
+      event.stopPropagation();
+      const td = el.parentElement;
+      const th = document.querySelectorAll('thead th')[td.cellIndex];
+      const headerText = th ? th.textContent.trim().replace(/[↕\s]+$/, '') : '';
+
+      // Simulate filling in the value
+      if (headerText.startsWith('Date of Birth')) {
+        td.textContent = '01/01/2000';
+      } else if (headerText.startsWith('Relationship')) {
+        td.textContent = 'Spouse';
+      } else {
+        td.textContent = 'Value';
+      }
+
+      td.classList.remove('error-cell');
+
+      // Check if entire row is now error-free
+      const tr = td.parentElement;
+      const errorCells = tr.querySelectorAll('.error-cell');
+      if (errorCells.length === 0) {
+        tr.classList.remove('has-error');
+        showToast();
+      }
+    }
+
+    // Demo: show the toast on page load after a brief delay
+    setTimeout(showToast, 800);
+  </script>
+</body>
+</html>
